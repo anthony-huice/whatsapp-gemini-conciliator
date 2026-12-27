@@ -6,7 +6,7 @@
 
 Motor desacoplado en TypeScript/Node.js para **conciliación de reportes de pago B2B y triaje de incidencias NOC** desde webhooks firmados de **Meta WhatsApp Cloud API**, combinando extracción estructurada con **Google Gemini** (`x-goog-api-key`, `AbortSignal.timeout()`), validación estricta con **Zod** y respaldo determinista por reglas.
 
-> **Contexto:** Implementación pública y sanitizada de la arquitectura de mensajería operativa que procesa +200 reportes de pago y tickets técnicos mensuales en producción.
+> **Contexto:** Implementación pública y sanitizada de la arquitectura de mensajería operativa que procesa +200 conciliaciones de pago y tickets técnicos mensuales en producción.
 
 ---
 
@@ -19,7 +19,7 @@ Motor desacoplado en TypeScript/Node.js para **conciliación de reportes de pago
 3. **Resiliencia con timeouts y failover verificable:**
    * Las llamadas a Gemini envían la clave en el header `x-goog-api-key` (nunca en querystring) con `AbortSignal.timeout()`. Ante HTTP `429`, timeouts o JSON inválido, el motor conmuta al analizador por reglas y registra `fallbackReason`.
 4. **Idempotencia segura ante fallos transitorios:**
-   * `WhatsAppWebhookProcessor` registra el `wamid` únicamente **después** de completar el procesamiento y persistencia (evitando perder pagos si ocurre un error transitorio antes del commit). Incluye contrato `IdempotencyStore` y migración SQL con RLS + RPC `SECURITY DEFINER` atómico (`supabase/migrations/001_conciliator_schema.sql`).
+   * `WhatsAppWebhookProcessor` registra el `wamid` únicamente **después** de completar el procesamiento y persistencia (evitando perder pagos si ocurre un error transitorio antes del commit). Incluye contrato `IdempotencyStore` y migración SQL con RLS + RPC `SECURITY DEFINER` atómico ([`supabase/migrations/001_conciliator_schema.sql`](./supabase/migrations/001_conciliator_schema.sql)).
 5. **Triaje NOC preciso en español:**
    * Clasifica incidencias (`OPTICAL_LOS`, `NO_DATA_LINK`, `INTERMITTENT_PACKET_LOSS`, `DNS_ROUTING`, `HIGH_LATENCY`) evitando falsos positivos léxicos (ej. el artículo `"los"` en español) y conservando abreviaturas de dirección (`Urb.`, `Av.`).
 
@@ -27,7 +27,7 @@ Motor desacoplado en TypeScript/Node.js para **conciliación de reportes de pago
 
 ## Ejecución local
 
-No requiere claves de Meta ni de Gemini para ejecutar la suite de pruebas ni el simulador firmado:
+Requiere **Node.js >= 22.0.0**. No requiere claves de Meta ni de Gemini para ejecutar la suite de pruebas ni el simulador firmado:
 
 ```bash
 git clone https://github.com/anthony-huice/whatsapp-gemini-conciliator.git
